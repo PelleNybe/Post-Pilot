@@ -5,6 +5,20 @@ All notable changes to **PostPilot** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security & Dependencies
+- Resolved all active Dependabot PRs and upgraded core dependencies to the newest compatible releases:
+  - `@mastra/core` (`0.20.2` → `0.21.1`), `@pigment-css/react` (`0.0.30` → `0.0.31`), `react-i18next` (`15.5.2` → `16.6.5`), `i18next` (`25.2.1` → `26.3.4`), `remove-markdown` (`0.5.0` → `0.8.2`), `resend` (`3.2.0` → `6.41.0`), `nodemailer` (`7.0.11` → `10.6.1`), `music-metadata` (`7.14.0` → `11.16.0`), `fast-xml-parser` (`4.5.1` → `5.12.1`), `dompurify` (`3.3.2` → `3.5.0`), `sharp` (`0.33.4` → `0.35.6`), `lodash` (`4.17.21` → `4.18.1`), `compression` (`1.8.1` → `1.8.2`), `bcrypt` (`5.1.1` → `6.0.0`), `canvas` (`2.11.2` → `3.2.3`), `uuid` (`10.0.0` → `11.1.0`), `postcss` (`8.4.38` → `8.5.34`), `tailwindcss` (`3.4.17` → `3.4.19`), `vite` (`6.3.5` → `6.4.5`), `@nestjs/throttler` (`6.7.1` → `6.8.0`), `@temporalio/*` (`1.14.0` → `1.27.0`), `@tiptap/*` (`3.0.x` → `3.35.1`), `@aws-sdk/*` (`3.787.0` → `3.1179.0`), `@neynar/nodejs-sdk` (`3.112.0` → `3.177.0`), `ws` (`8.18.0` → `8.23.1`), and other minor/patch updates.
+- Removed unused `@nx/jest` dependency from `package.json` and `jest.config.ts` (eliminating 5 high-severity `nx` advisories and fixing Jest startup hangs).
+- Added targeted `pnpm.overrides` for transitive security advisories (`tar`, `happy-dom`, `hono`, `undici`, `node-forge`, `brace-expansion`, `fast-uri`, `js-yaml`, `basic-ftp`, `ip-address`, `markdown-it`, `nanoid`, `body-parser`, `picomatch`, `form-data`, `path-to-regexp`, `svgo`, `qs`, etc.), eliminating all critical advisories (`2 → 0`) and reducing total npm advisories by 86% (`350 → 49`).
+
+### Changed
+- Updated `libraries/nestjs-libraries/src/videos/images-slides/images.slides.ts` to dynamically `import('music-metadata')` for ESM compatibility with `music-metadata@11`.
+- Updated `libraries/nestjs-libraries/src/integrations/social/farcaster.provider.ts` embed typing for `@neynar/nodejs-sdk@3.177.0`.
+- Updated `jest.config.ts` `transformIgnorePatterns` to transform ESM `uuid` and `@tootallnate` packages in unit tests.
+- Increased NestJS production build Node heap size from `4096` MB to `6144` MB in `apps/backend`, `apps/orchestrator`, and `apps/commands`.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added

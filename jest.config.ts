@@ -1,7 +1,4 @@
-import { getJestProjectsAsync } from '@nx/jest';
-
-export default async () => ({
-  projects: await getJestProjectsAsync(),
+export default {
   haste: {
     hasteImplModulePath: undefined as unknown as string,
   },
@@ -13,7 +10,7 @@ export default async () => ({
       },
     ],
   },
-  transformIgnorePatterns: ['node_modules/(?!.*(?:@noble|nostr-tools|@scure)/)'],
+  transformIgnorePatterns: ['node_modules/(?!.*(?:@noble|nostr-tools|@scure|uuid|@tootallnate)/)'],
   modulePathIgnorePatterns: ['<rootDir>/apps/cli/package\\.json', '<rootDir>/apps/cli/dist/'],
   moduleNameMapper: {
     '^canvas$': '<rootDir>/test/mocks/canvas.mock.js',
@@ -27,4 +24,4 @@ export default async () => ({
     '^@postpilot/plugins/(.*)$': '<rootDir>/libraries/plugins/src/$1',
     '^@postpilot/(.*)$': '<rootDir>/$1',
   },
-});
+};

@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=4096 dotenv -e ../../.env -- nest start --watch --entryFile=apps/commands/src/main",
-    "build": "cross-env NODE_ENV=production NODE_OPTIONS=--max-old-space-size=4096 nest build",
+    "build": "cross-env NODE_ENV=production NODE_OPTIONS=--max-old-space-size=6144 nest build",
     "start": "node ./dist/commands/apps/commands/src/main.js"
   },
   "keywords": [],

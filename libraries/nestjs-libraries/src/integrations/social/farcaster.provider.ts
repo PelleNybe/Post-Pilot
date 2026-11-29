@@ -90,9 +90,9 @@ export class FarcasterProvider
     const publishPromises = channels.map(async (channel) => {
       const data = await client.publishCast({
         embeds:
-          firstPost?.media?.map((media) => ({
+          (firstPost?.media?.map((media) => ({
             url: media.path,
-          })) || [],
+          })) as any) || [],
         signerUuid: accessToken,
         text: firstPost.message,
         ...(channel?.value?.id ? { channelId: channel?.value?.id } : {}),
@@ -136,9 +136,9 @@ export class FarcasterProvider
     const commentPublishPromises = parentIds.map(async (parentHash) => {
       const data = await client.publishCast({
         embeds:
-          commentPost?.media?.map((media) => ({
+          (commentPost?.media?.map((media) => ({
             url: media.path,
-          })) || [],
+          })) as any) || [],
         signerUuid: accessToken,
         text: commentPost.message,
         parent: parentHash,

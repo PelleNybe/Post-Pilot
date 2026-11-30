@@ -8,7 +8,7 @@
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.32",
-    "@vitejs/plugin-react": "^4.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "hot-reload-extension-vite": "^1.1.2",
     "vite": "^6.4.5",
     "vite-tsconfig-paths": "^5.1.4"

@@ -304,7 +304,7 @@
     "babel-jest": "29.7.0",
     "cross-env": "^10.1.0",
     "eslint": "8.57.0",
-    "eslint-config-next": "15.2.1",
+    "eslint-config-next": "15.5.29",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",

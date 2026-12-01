@@ -223,7 +223,7 @@
     "react-dropzone": "^14.3.5",
     "react-hook-form": "^7.92.0",
     "react-hotkeys-hook": "^5.4.0",
-    "react-i18next": "^16.6.5",
+    "react-i18next": "^17.1.13",
     "react-loading": "^2.0.3",
     "react-sortablejs": "^6.1.4",
     "react-tag-autocomplete": "^7.2.0",

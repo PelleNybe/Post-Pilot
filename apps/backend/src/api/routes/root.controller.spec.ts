@@ -35,4 +35,21 @@ describe('RootController', () => {
       expect(method).toBe(0);
     });
   });
+
+  describe('getHealth', () => {
+    it('should return health status payload', () => {
+      const result = controller.getHealth();
+      expect(result.status).toBe('ok');
+      expect(typeof result.uptime).toBe('number');
+      expect(typeof result.timestamp).toBe('string');
+    });
+
+    it('should be mapped to GET /health', () => {
+      const path = Reflect.getMetadata('path', controller.getHealth);
+      const method = Reflect.getMetadata('method', controller.getHealth);
+
+      expect(path).toBe('/health');
+      expect(method).toBe(0);
+    });
+  });
 });

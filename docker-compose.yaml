@@ -4,17 +4,17 @@ services:
     container_name: postpilot
     restart: always
     environment:
-      # === Required Settings
-      MAIN_URL: 'http://localhost:4007'
-      FRONTEND_URL: 'http://localhost:4007'
-      NEXT_PUBLIC_BACKEND_URL: 'http://localhost:4007/api'
-      JWT_SECRET: 'random string that is unique to every install - just type random characters here!'
-      DATABASE_URL: 'postgresql://postpilot-user:postpilot-password@postpilot-postgres:5432/postpilot-db-local'
+      # === Required Settings (override via .env for production)
+      MAIN_URL: '${MAIN_URL:-http://localhost:4007}'
+      FRONTEND_URL: '${FRONTEND_URL:-http://localhost:4007}'
+      NEXT_PUBLIC_BACKEND_URL: '${NEXT_PUBLIC_BACKEND_URL:-http://localhost:4007/api}'
+      JWT_SECRET: '${JWT_SECRET:-change-me-to-a-long-random-secret-in-production}'
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-postpilot-user}:${POSTGRES_PASSWORD:-postpilot-password}@postpilot-postgres:5432/${POSTGRES_DB:-postpilot-db-local}'
       REDIS_URL: 'redis://postpilot-redis:6379'
       BACKEND_INTERNAL_URL: 'http://localhost:3000'
-      TEMPORAL_ADDRESS: "temporal:7233"
+      TEMPORAL_ADDRESS: 'temporal:7233'
       IS_GENERAL: 'true'
-      DISABLE_REGISTRATION: 'false'
+      DISABLE_REGISTRATION: '${DISABLE_REGISTRATION:-false}'
 
       # === Storage Settings
       STORAGE_PROVIDER: 'local'
@@ -121,15 +121,23 @@ services:
         condition: service_healthy
       postpilot-redis:
         condition: service_healthy
+      temporal:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
 
   postpilot-postgres:
     image: postgres:17-alpine
     container_name: postpilot-postgres
     restart: always
     environment:
-      POSTGRES_PASSWORD: postpilot-password
-      POSTGRES_USER: postpilot-user
-      POSTGRES_DB: postpilot-db-local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postpilot-password}
+      POSTGRES_USER: ${POSTGRES_USER:-postpilot-user}
+      POSTGRES_DB: ${POSTGRES_DB:-postpilot-db-local}
     volumes:
       - postgres-volume:/var/lib/postgresql/data
     networks:
@@ -153,8 +161,10 @@ services:
     networks:
       - postpilot-network
 
-  # For Application Monitoring / Debugging
+  # For Application Monitoring / Debugging (enable with: docker compose --profile debug up)
   spotlight:
+    profiles:
+      - debug
     pull_policy: always
     container_name: spotlight
     ports:
@@ -168,6 +178,7 @@ services:
   # -----------------------
   temporal-elasticsearch:
     container_name: temporal-elasticsearch
+    restart: always
     image: elasticsearch:7.17.27
     environment:
       - cluster.routing.allocation.disk.threshold_enabled=true
@@ -186,6 +197,7 @@ services:
 
   temporal-postgresql:
     container_name: temporal-postgresql
+    restart: always
     image: postgres:16
     environment:
       POSTGRES_PASSWORD: temporal
@@ -199,6 +211,7 @@ services:
 
   temporal:
     container_name: temporal
+    restart: always
     ports:
       - '7233:7233'
     image: temporalio/auto-setup:1.28.1

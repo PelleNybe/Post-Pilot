@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added targeted `pnpm.overrides` for transitive security advisories (`cross-spawn`, `tar`, `happy-dom`, `hono`, `undici`, `node-forge`, `brace-expansion`, `fast-uri`, `js-yaml`, `basic-ftp`, `ip-address`, `markdown-it`, `nanoid`, `body-parser`, `picomatch`, `form-data`, `path-to-regexp`, `svgo`, `qs`, `js-cookie`, `ws`, `graphql-scalars`, `@graphql-tools/utils`, `langsmith`, `@opentelemetry/*`, `terser`, `stream-json`, `fast-copy`, `minimatch`, `glob`, `file-type`, `zod@4`, etc.), and upgraded `multer` (`1.x` → `2.5.0`), `eslint-config-next` (`15.2.1` → `15.5.29`), and `@vitejs/plugin-react` (`4.x` → `5.2.0`), eliminating all critical advisories (`2 → 0`) and reducing total npm advisories by 97% (`350 → 11`).
 
 ### Changed
+- Added production `Dockerfile` with layer caching, `6144` MB build heap, and `HEALTHCHECK`, plus `.github/workflows/docker.yml` to publish `ghcr.io/pellenybe/post-pilot` on `main` and `v*` tags.
+- Hardened `docker-compose.yaml` (env-var secrets, `healthcheck`, `temporal` dependency, `restart: always`, and `spotlight` moved behind the `debug` profile) and `var/docker/nginx.conf` (`server_tokens off`, security headers, WebSocket/SSE headers, 300s timeouts, and hardened `/uploads/`).
+- Added public `GET /health` endpoint in `apps/backend/src/api/routes/root.controller.ts`, enabled graceful shutdown hooks (`enableShutdownHooks`), gated dev CORS origin to non-production, and added HTTP security headers in `apps/backend/src/main.ts`.
+- Cleaned up `.github/workflows/eslint.yml` (removed missing SARIF formatter job and added CLI/SDK build checks), bumped `@swc/helpers` to `0.5.24`, and removed deprecated stub `@types/yup`.
 - Updated `libraries/nestjs-libraries/src/videos/images-slides/images.slides.ts` to dynamically `import('music-metadata')` for ESM compatibility with `music-metadata@11`.
 - Updated `libraries/nestjs-libraries/src/integrations/social/farcaster.provider.ts` embed typing for `@neynar/nodejs-sdk@3.177.0`.
 - Updated `jest.config.ts` `transformIgnorePatterns` to transform ESM `uuid` and `@tootallnate` packages in unit tests.

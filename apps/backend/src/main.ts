@@ -39,16 +39,26 @@ async function start() {
       ],
       origin: [
         process.env.FRONTEND_URL,
-        'http://localhost:6274',
+        ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:6274'] : []),
         ...(process.env.MAIN_URL ? [process.env.MAIN_URL] : []),
       ],
     },
   });
 
+  app.enableShutdownHooks();
+
   const httpAdapter = app.getHttpAdapter();
   if (httpAdapter && httpAdapter.getInstance) {
     httpAdapter.getInstance().disable('x-powered-by');
   }
+
+  app.use((_req: any, res: any, next: any) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
 
   await startMcp(app);
 

@@ -393,7 +393,7 @@
       "uuid@11": ">=11.1.1",
       "@tootallnate/once@2": ">=2.0.1",
       "@babel/plugin-transform-modules-systemjs@7": ">=7.29.4",
-      "cross-spawn": ">=7.1.0",
+      "cross-spawn": "^7.1.0",
       "brace-expansion": ">=5.1.2",
       "body-parser": ">=2.4.0",
       "nanoid@<4": ">=3.3.20",

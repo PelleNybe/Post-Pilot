@@ -1,8 +1,7 @@
 FROM node:22-bookworm-slim
 
 ARG NEXT_PUBLIC_VERSION=1.0.0
-ENV NEXT_PUBLIC_VERSION=${NEXT_PUBLIC_VERSION} \
-    NODE_ENV=production
+ENV NEXT_PUBLIC_VERSION=${NEXT_PUBLIC_VERSION}
 
 LABEL org.opencontainers.image.title="PostPilot" \
       org.opencontainers.image.source="https://github.com/PelleNybe/Post-Pilot" \
@@ -37,6 +36,8 @@ COPY . .
 COPY var/docker/nginx.conf /etc/nginx/nginx.conf
 
 RUN NODE_OPTIONS="--max-old-space-size=6144" pnpm run build
+
+ENV NODE_ENV=production
 
 EXPOSE 5000
 

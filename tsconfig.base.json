@@ -33,7 +33,8 @@
       "@postpilot/plugins/*": ["libraries/plugins/src/*"],
       "@postpilot/orchestrator/*": ["apps/orchestrator/src/*"],
       "@postpilot/extension/*": ["apps/extension/src/*"],
-      "@langchain/langgraph/prebuilt": ["node_modules/@langchain/langgraph/dist/prebuilt/index.d.ts"]
+      "@langchain/langgraph/prebuilt": ["node_modules/@langchain/langgraph/dist/prebuilt/index.d.ts"],
+      "@sentry/nextjs/config": ["node_modules/@sentry/nextjs/build/types/config/index.d.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

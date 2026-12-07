@@ -17,7 +17,7 @@ import {
 } from '@postpilot/nestjs-libraries/integrations/social.abstract';
 import * as process from 'node:process';
 import dayjs from 'dayjs';
-import { GaxiosResponse } from 'gaxios/build/src/common';
+import type { GaxiosResponse } from 'gaxios';
 import Schema$Video = youtube_v3.Schema$Video;
 import { Rules } from '@postpilot/nestjs-libraries/chat/rules.description.decorator';
 

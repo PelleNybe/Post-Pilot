@@ -6,7 +6,6 @@ import {
   VideoAbstract,
 } from '@postpilot/nestjs-libraries/videos/video.interface';
 import { chunk } from 'lodash';
-import Transloadit from 'transloadit';
 import { UploadFactory } from '@postpilot/nestjs-libraries/upload/upload.factory';
 import { Readable } from 'stream';
 import { stringifySync } from 'subtitle';
@@ -18,10 +17,13 @@ import { JSONSchema } from 'class-validator-jsonschema';
 import { Logger } from '@nestjs/common';
 const limit = pLimit(2);
 
-const transloadit = new Transloadit({
-  authKey: process.env.TRANSLOADIT_AUTH || 'just empty text',
-  authSecret: process.env.TRANSLOADIT_SECRET || 'just empty text',
-});
+async function getTransloadit() {
+  const { Transloadit } = await import('transloadit');
+  return new Transloadit({
+    authKey: process.env.TRANSLOADIT_AUTH || 'just empty text',
+    authSecret: process.env.TRANSLOADIT_SECRET || 'just empty text',
+  });
+}
 
 async function getAudioDuration(buffer: Buffer): Promise<number> {
   const { parseBuffer } = await import('music-metadata');
@@ -168,6 +170,7 @@ export class ImagesSlides extends VideoAbstract<ImagesSlidesParams> {
 
     Logger.log(split);
 
+    const transloadit = await getTransloadit();
     const { results } = await transloadit.createAssembly({
       uploads: {
         'subtitles.srt': srt,

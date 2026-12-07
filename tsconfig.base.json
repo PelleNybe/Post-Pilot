@@ -32,7 +32,8 @@
       "@postpilot/react/*": ["libraries/react-shared-libraries/src/*"],
       "@postpilot/plugins/*": ["libraries/plugins/src/*"],
       "@postpilot/orchestrator/*": ["apps/orchestrator/src/*"],
-      "@postpilot/extension/*": ["apps/extension/src/*"]
+      "@postpilot/extension/*": ["apps/extension/src/*"],
+      "@langchain/langgraph/prebuilt": ["node_modules/@langchain/langgraph/dist/prebuilt/index.d.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

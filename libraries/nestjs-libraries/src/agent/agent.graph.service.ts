@@ -6,7 +6,7 @@ import {
 } from '@langchain/core/messages';
 import { END, START, StateGraph } from '@langchain/langgraph';
 import { ChatOpenAI, DallEAPIWrapper } from '@langchain/openai';
-import { TavilySearchResults } from '@langchain/community/tools/tavily_search';
+import { tool } from '@langchain/core/tools';
 import { ToolNode } from '@langchain/langgraph/prebuilt';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import dayjs from 'dayjs';
@@ -16,9 +16,33 @@ import { MediaService } from '@postpilot/nestjs-libraries/database/prisma/media/
 import { UploadFactory } from '@postpilot/nestjs-libraries/upload/upload.factory';
 import { GeneratorDto } from '@postpilot/nestjs-libraries/dtos/generator/generator.dto';
 
-const tools = !process.env.TAVILY_API_KEY
-  ? []
-  : [new TavilySearchResults({ maxResults: 3 })];
+const tavilySearchTool = tool(
+  async ({ query }: { query: string }) => {
+    const response = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: process.env.TAVILY_API_KEY,
+        query,
+        max_results: 3,
+      }),
+    });
+    if (!response.ok) {
+      return JSON.stringify({ error: `Tavily search failed (${response.status})` });
+    }
+    const data = await response.json();
+    return JSON.stringify(data.results || []);
+  },
+  {
+    name: 'tavily_search_results_json',
+    description: 'Search the web for recent and relevant information using Tavily.',
+    schema: z.object({
+      query: z.string().describe('The search query'),
+    }),
+  }
+);
+
+const tools = !process.env.TAVILY_API_KEY ? [] : [tavilySearchTool];
 const toolNode = new ToolNode(tools);
 
 const model = new ChatOpenAI({

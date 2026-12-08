@@ -46,6 +46,11 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
+      - name: Typecheck frontend and extension
+        run: |
+          NODE_OPTIONS="--max-old-space-size=6144" pnpm exec tsc --noEmit -p apps/frontend/tsconfig.json
+          pnpm exec tsc --noEmit -p apps/extension/tsconfig.json
+
       - name: Build backend, orchestrator, commands, extension, CLI, and SDK
         run: |
           pnpm run build:backend

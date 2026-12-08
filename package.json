@@ -299,7 +299,7 @@
     "@typescript-eslint/parser": "7.18.0",
     "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.7.1",
-    "babel-jest": "29.7.0",
+    "babel-jest": "30.5.2",
     "cross-env": "^10.1.0",
     "eslint": "8.57.0",
     "eslint-config-next": "15.5.29",

@@ -34,7 +34,7 @@ const FirstStep: FC = (props) => {
   }, []);
   const form = useForm({
     mode: 'all',
-    resolver,
+    resolver: resolver as any,
     values: {
       research: '',
       isPicture: false,

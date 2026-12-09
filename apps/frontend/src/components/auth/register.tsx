@@ -95,7 +95,7 @@ export function RegisterAfter({
     return classValidatorResolver(CreateOrgUserDto);
   }, []);
   const form = useForm<Inputs>({
-    resolver,
+    resolver: resolver as any,
     defaultValues: {
       providerToken: token,
       provider: provider,

@@ -31,7 +31,7 @@ export function Login() {
     return classValidatorResolver(LoginUserDto);
   }, []);
   const form = useForm<Inputs>({
-    resolver,
+    resolver: resolver as any,
     defaultValues: {
       providerToken: '',
       provider: 'LOCAL',

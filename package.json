@@ -219,7 +219,7 @@
     "react-dnd-html5-backend": "^16.0.1",
     "react-dom": "18.3.1",
     "react-dropzone": "^14.3.5",
-    "react-hook-form": "^7.92.0",
+    "react-hook-form": "^7.93.0",
     "react-hotkeys-hook": "^5.4.0",
     "react-i18next": "^17.1.13",
     "react-loading": "^2.0.3",

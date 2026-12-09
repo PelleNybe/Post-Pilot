@@ -69,7 +69,7 @@
     "@copilotkit/react-ui": "1.10.6",
     "@copilotkit/runtime": "1.10.6",
     "@dub/analytics": "^0.0.33",
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^7.0.12",
     "@langchain/core": "^1.5.1",
     "@langchain/langgraph": "^1.7.5",
     "@langchain/openai": "^1.8.5",

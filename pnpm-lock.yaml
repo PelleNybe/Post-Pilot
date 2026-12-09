@@ -535,8 +535,8 @@ importers:
         specifier: ^0.66.0
         version: 0.66.0(request@2.88.2)
       nodemailer:
-        specifier: ^10.6.1
-        version: 10.6.1
+        specifier: ^10.6.3
+        version: 10.6.3
       nostr-tools:
         specifier: ^2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@5.5.4)
@@ -13486,8 +13486,8 @@ packages:
     resolution: {integrity: sha512-RinNxoz4W1cep1b928fuFhvAQ5ag/+1UlMDV7rbyGthBIgsiEouS4kvRayvvboxii4m8eolKOIBo3OjDqbc+uQ==}
     engines: {node: '>=6'}
 
-  nodemailer@10.6.1:
-    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
+  nodemailer@10.6.3:
+    resolution: {integrity: sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g==}
     engines: {node: '>=20.0.0'}
 
   nodemon@3.1.14:
@@ -32128,7 +32128,7 @@ snapshots:
 
   node-watch@0.7.4: {}
 
-  nodemailer@10.6.1: {}
+  nodemailer@10.6.3: {}
 
   nodemon@3.1.14:
     dependencies:

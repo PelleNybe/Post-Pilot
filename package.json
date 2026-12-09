@@ -205,7 +205,7 @@
     "next-plausible": "^3.12.0",
     "node-fetch": "^3.3.2",
     "node-telegram-bot-api": "^0.66.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "nostr-tools": "^2.26.1",
     "openai": "^6.2.0",
     "p-limit": "^3.1.0",

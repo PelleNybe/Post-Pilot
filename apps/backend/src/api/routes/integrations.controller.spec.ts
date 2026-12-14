@@ -110,4 +110,56 @@ describe('IntegrationsController', () => {
     ]);
     expect(mockIntegrationService.refreshNeeded).toHaveBeenCalledWith('org-1', '3');
   });
+
+  it('returns rate-limit quota status for all and individual integrations', async () => {
+    const { socialRateLimitService } = await import(
+      '@postpilot/nestjs-libraries/integrations/social-rate-limit.service'
+    );
+    socialRateLimitService.clearMemoryState();
+    await socialRateLimitService.recordPostPublished('int-rl-1');
+
+    mockIntegrationService.getIntegrationsList.mockResolvedValue([
+      {
+        id: 'int-rl-1',
+        providerIdentifier: 'youtube',
+        name: 'YT Channel',
+        picture: 'https://example.com/p.png',
+        disabled: false,
+      },
+    ]);
+    (mockIntegrationService as any).getIntegrationById = jest
+      .fn()
+      .mockResolvedValueOnce({
+        id: 'int-rl-1',
+        providerIdentifier: 'youtube',
+        name: 'YT Channel',
+        picture: 'https://example.com/p.png',
+        disabled: false,
+      })
+      .mockResolvedValueOnce(null);
+
+    const allRes = await controller.getAllRateLimits({ id: 'org-1' } as any);
+    expect(allRes.quotas).toHaveLength(1);
+    expect(allRes.quotas[0]).toMatchObject({
+      integrationId: 'int-rl-1',
+      provider: 'youtube',
+      usedToday: 1,
+      remainingToday: 5,
+      name: 'YT Channel',
+    });
+
+    const singleRes = await controller.getIntegrationRateLimit(
+      { id: 'org-1' } as any,
+      'int-rl-1',
+    );
+    expect(singleRes).toMatchObject({
+      integrationId: 'int-rl-1',
+      provider: 'youtube',
+      usedToday: 1,
+    });
+
+    await expect(
+      controller.getIntegrationRateLimit({ id: 'org-1' } as any, 'missing'),
+    ).rejects.toThrow('Integration not found');
+  });
 });

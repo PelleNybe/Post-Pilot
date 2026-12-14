@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpException,
   Logger,
   Param,
   Post,
@@ -33,6 +34,7 @@ import {
 } from '@postpilot/backend/services/auth/permissions/permission.exception.class';
 import { uniqBy } from 'lodash';
 import { RefreshIntegrationService } from '@postpilot/nestjs-libraries/integrations/refresh.integration.service';
+import { socialRateLimitService } from '@postpilot/nestjs-libraries/integrations/social-rate-limit.service';
 
 @ApiTags('Integrations')
 @Controller('/integrations')
@@ -79,6 +81,54 @@ export class IntegrationsController {
       })
     );
     return { results };
+  }
+
+  @Get('/rate-limits')
+  @CheckPolicies([AuthorizationActions.Read, Sections.RBAC_MANAGE_INTEGRATIONS])
+  async getAllRateLimits(@GetOrgFromRequest() org: Organization) {
+    const integrations = await this._integrationService.getIntegrationsList(
+      org.id,
+    );
+    const quotas = await Promise.all(
+      integrations.map(async (integration) => {
+        const quota = await socialRateLimitService.getAccountQuotaStatus(
+          integration.id,
+          integration.providerIdentifier,
+        );
+        return {
+          ...quota,
+          name: integration.name,
+          picture: integration.picture,
+          disabled: integration.disabled,
+        };
+      }),
+    );
+    return { quotas };
+  }
+
+  @Get('/:id/rate-limit')
+  @CheckPolicies([AuthorizationActions.Read, Sections.RBAC_MANAGE_INTEGRATIONS])
+  async getIntegrationRateLimit(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    const integration = await this._integrationService.getIntegrationById(
+      org.id,
+      id,
+    );
+    if (!integration) {
+      throw new HttpException('Integration not found', 404);
+    }
+    const quota = await socialRateLimitService.getAccountQuotaStatus(
+      integration.id,
+      integration.providerIdentifier,
+    );
+    return {
+      ...quota,
+      name: integration.name,
+      picture: integration.picture,
+      disabled: integration.disabled,
+    };
   }
 
   constructor(

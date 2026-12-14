@@ -24,6 +24,7 @@ import {
   postId as postIdSearchParam,
 } from '@postpilot/nestjs-libraries/temporal/temporal.search.attribute';
 import { SubscriptionService } from '@postpilot/nestjs-libraries/database/prisma/subscriptions/subscription.service';
+import { socialRateLimitService } from '@postpilot/nestjs-libraries/integrations/social-rate-limit.service';
 
 @Injectable()
 @Activity()
@@ -42,6 +43,55 @@ export class PostActivity {
   @ActivityMethod()
   async getIntegrationById(orgId: string, id: string) {
     return this._integrationService.getIntegrationById(orgId, id);
+  }
+
+  @ActivityMethod()
+  async checkRateLimit(integration: Integration) {
+    return socialRateLimitService.getAccountQuotaStatus(
+      integration.id,
+      integration.providerIdentifier,
+    );
+  }
+
+  @ActivityMethod()
+  async recordPostPublished(integration: Integration) {
+    await socialRateLimitService.recordPostPublished(integration.id);
+  }
+
+  @ActivityMethod()
+  async recordRateLimitHit(
+    integration: Integration,
+    retryAfterMs?: number,
+  ) {
+    return socialRateLimitService.recordRateLimitHit(
+      integration.id,
+      retryAfterMs,
+    );
+  }
+
+  private async _preparePostsPayload(
+    getIntegration: ReturnType<IntegrationManager['getSocialIntegration']>,
+    newPosts: Post[],
+  ) {
+    return Promise.all(
+      (newPosts || []).map(async (p) => ({
+        id: p.id,
+        message: stripHtmlValidation(
+          getIntegration.editor,
+          p.content,
+          true,
+          false,
+          !/<\/?[a-z][\s\S]*>/i.test(p.content),
+          getIntegration.mentionFormat,
+        ),
+        settings: JSON.parse(p.settings || '{}'),
+        media: await this._postService.updateMedia(
+          p.id,
+          JSON.parse(p.image || '[]'),
+          getIntegration?.convertToJPEG || false,
+        ),
+      })),
+    );
   }
 
   @ActivityMethod()
@@ -130,31 +180,23 @@ export class PostActivity {
       posts,
     );
 
-    return getIntegration.comment(
-      integration.internalId,
-      postId,
-      lastPostId,
-      integration.token,
-      await Promise.all(
-        (newPosts || []).map(async (p) => ({
-          id: p.id,
-          message: stripHtmlValidation(
-            getIntegration.editor,
-            p.content,
-            true,
-            false,
-            !/<\/?[a-z][\s\S]*>/i.test(p.content),
-            getIntegration.mentionFormat,
-          ),
-          settings: JSON.parse(p.settings || '{}'),
-          media: await this._postService.updateMedia(
-            p.id,
-            JSON.parse(p.image || '[]'),
-            getIntegration?.convertToJPEG || false,
-          ),
-        })),
-      ),
-      integration,
+    const preparedPosts = await this._preparePostsPayload(
+      getIntegration,
+      newPosts,
+    );
+
+    return socialRateLimitService.runWithIntegrationContext(
+      integration.id,
+      integration.providerIdentifier,
+      () =>
+        getIntegration.comment(
+          integration.internalId,
+          postId,
+          lastPostId,
+          integration.token,
+          preparedPosts,
+          integration,
+        ),
     );
   }
 
@@ -169,29 +211,21 @@ export class PostActivity {
       posts,
     );
 
-    const postNow = await getIntegration.post(
-      integration.internalId,
-      integration.token,
-      await Promise.all(
-        (newPosts || []).map(async (p) => ({
-          id: p.id,
-          message: stripHtmlValidation(
-            getIntegration.editor,
-            p.content,
-            true,
-            false,
-            !/<\/?[a-z][\s\S]*>/i.test(p.content),
-            getIntegration.mentionFormat,
-          ),
-          settings: JSON.parse(p.settings || '{}'),
-          media: await this._postService.updateMedia(
-            p.id,
-            JSON.parse(p.image || '[]'),
-            getIntegration?.convertToJPEG || false,
-          ),
-        })),
-      ),
-      integration,
+    const preparedPosts = await this._preparePostsPayload(
+      getIntegration,
+      newPosts,
+    );
+
+    const postNow = await socialRateLimitService.runWithIntegrationContext(
+      integration.id,
+      integration.providerIdentifier,
+      () =>
+        getIntegration.post(
+          integration.internalId,
+          integration.token,
+          preparedPosts,
+          integration,
+        ),
     );
 
     await this._temporalService.client

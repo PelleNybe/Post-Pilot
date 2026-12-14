@@ -1,4 +1,10 @@
-import { SocialAbstract, RefreshToken, BadBody } from './social.abstract';
+import {
+  SocialAbstract,
+  RefreshToken,
+  BadBody,
+  RateLimitExceeded,
+} from './social.abstract';
+import { socialRateLimitService } from './social-rate-limit.service';
 
 jest.mock('@postpilot/helpers/utils/ssrf-validator', () => ({
   validateUrlForSSRF: jest.fn().mockResolvedValue(undefined),
@@ -14,6 +20,7 @@ describe('SocialAbstract', () => {
 
   beforeEach(() => {
     provider = new TestProvider();
+    socialRateLimitService.clearMemoryState();
     jest.clearAllMocks();
   });
 
@@ -78,6 +85,52 @@ describe('SocialAbstract', () => {
     await expect(
       provider.fetch('https://api.example.com/bad')
     ).rejects.toThrow(BadBody);
+
+    global.fetch = origFetch;
+  });
+
+  it('records response headers and throws RateLimitExceeded with cooldown on 429 Retry-After', async () => {
+    const origFetch = global.fetch;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        status: 200,
+        headers: new Headers({
+          'x-ratelimit-limit': '50',
+          'x-ratelimit-remaining': '7',
+        }),
+        text: jest.fn(),
+      } as any)
+      .mockResolvedValueOnce({
+        status: 429,
+        headers: new Headers({ 'Retry-After': '120' }),
+        text: jest.fn().mockResolvedValue('{"error":"rate_limit_exceeded"}'),
+      } as any);
+
+    await socialRateLimitService.runWithIntegrationContext(
+      'int-fetch-1',
+      'x',
+      async () => {
+        await provider.fetch('https://api.example.com/ok');
+        const midQuota = await socialRateLimitService.getAccountQuotaStatus(
+          'int-fetch-1',
+          'x',
+        );
+        expect(midQuota.apiHeaderRemaining).toBe(7);
+
+        await expect(
+          provider.fetch('https://api.example.com/limited', {}, 'rate-test'),
+        ).rejects.toThrow(RateLimitExceeded);
+      },
+    );
+
+    const afterQuota = await socialRateLimitService.getAccountQuotaStatus(
+      'int-fetch-1',
+      'x',
+    );
+    expect(afterQuota.canPostNow).toBe(false);
+    expect(afterQuota.recentRateLimitHits).toBe(1);
+    expect(afterQuota.waitMs).toBeGreaterThanOrEqual(110_000);
 
     global.fetch = origFetch;
   });

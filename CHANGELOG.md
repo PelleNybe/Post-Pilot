@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Adaptive Social Rate-Limit & Quota Protection** (`libraries/nestjs-libraries/src/integrations/social-rate-limit.service.ts`):
+  - Per-account, per-platform rolling 1h/24h post caps, minimum posting intervals, Redis state persistence with in-memory fallback, and environment variable overrides (`SOCIAL_RATE_LIMIT_<PROVIDER>_DAILY`, `_HOURLY`, `_MIN_INTERVAL_SEC`).
+  - Live platform header parsing (`Retry-After`, X `x-user-limit-24hour-*` / `x-app-limit-24hour-*`, standard `X-RateLimit-*` / `RateLimit-*`, Meta `X-App-Usage` / `X-Business-Use-Case-Usage` with proactive cooldown at >=90% usage) and AIMD automatic backoff/recovery.
+  - Temporal workflow pacing and deferral (`postWorkflowV101` & `PostActivity`) via `checkRateLimit`, `recordPostPublished`, `recordRateLimitHit`, and `RateLimitExceeded` in `SocialAbstract`.
+  - Tightened `maxConcurrentJob` safeguards on Instagram, Instagram Standalone, TikTok, YouTube, and Facebook providers.
+  - Quota inspection endpoints `GET /integrations/rate-limits` and `GET /integrations/:id/rate-limit`.
+
 ### Security & Dependencies
 - Resolved all active Dependabot PRs and upgraded core dependencies to the newest compatible releases:
   - `@mastra/core` (`0.20.2` → `0.21.1`), `@pigment-css/react` (`0.0.30` → `0.0.31`), `react-i18next` (`15.5.2` → `17.1.13`), `i18next` (`25.2.1` → `26.3.4`), `remove-markdown` (`0.5.0` → `0.8.2`), `resend` (`3.2.0` → `6.41.0`), `nodemailer` (`7.0.11` → `10.6.1`), `music-metadata` (`7.14.0` → `11.16.0`), `transloadit` (`3.0.2` → `6.11.0`), `googleapis` (`137.1.0` → `190.0.0`), `google-auth-library` (`9.11.0` → `11.0.0`), `@dub/analytics` (`0.0.32` → `0.0.33`), `zod` (`3.25.76` → `4.6.7`), `@langchain/core` (`0.3` → `1.5.1`), `@langchain/langgraph` (`0.2` → `1.7.5`), `@langchain/openai` (`0.5` → `1.8.5`), `fast-xml-parser` (`4.5.1` → `5.12.1`), `dompurify` (`3.3.2` → `3.5.0`), `sharp` (`0.33.4` → `0.35.6`), `lodash` (`4.17.21` → `4.18.1`), `compression` (`1.8.1` → `1.8.2`), `bcrypt` (`5.1.1` → `6.0.0`), `canvas` (`2.11.2` → `3.2.3`), `uuid` (`10.0.0` → `11.1.0`), `postcss` (`8.4.38` → `8.5.34`), `tailwindcss` (`3.4.17` → `3.4.19`), `vite` (`6.3.5` → `6.4.5`), `@nestjs/throttler` (`6.7.1` → `6.8.0`), `@temporalio/*` (`1.14.0` → `1.27.0`), `@tiptap/*` (`3.0.x` → `3.35.1`), `@aws-sdk/*` (`3.787.0` → `3.1179.0`), `@neynar/nodejs-sdk` (`3.112.0` → `3.177.0`), `ws` (`8.18.0` → `8.23.1`), and other minor/patch updates.

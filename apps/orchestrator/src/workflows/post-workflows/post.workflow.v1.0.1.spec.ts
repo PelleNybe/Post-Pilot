@@ -26,6 +26,9 @@ jest.mock('@temporalio/workflow', () => {
   const postComment = jest.fn();
   const getIntegrationById = jest.fn();
   const refreshToken = jest.fn();
+  const checkRateLimit = jest.fn();
+  const recordPostPublished = jest.fn();
+  const recordRateLimitHit = jest.fn();
   const internalPlugs = jest.fn();
   const globalPlugs = jest.fn();
   const processInternalPlug = jest.fn();
@@ -37,7 +40,11 @@ jest.mock('@temporalio/workflow', () => {
   const setHandler = jest.fn();
 
   class MockApplicationFailure extends Error {
-    constructor(public type: string, message = '') {
+    constructor(
+      public type: string,
+      message = '',
+      public details?: unknown[],
+    ) {
       super(message);
     }
   }
@@ -59,6 +66,9 @@ jest.mock('@temporalio/workflow', () => {
       postComment,
       getIntegrationById,
       refreshToken,
+      checkRateLimit,
+      recordPostPublished,
+      recordRateLimitHit,
       internalPlugs,
       globalPlugs,
       processInternalPlug,
@@ -83,6 +93,9 @@ jest.mock('@temporalio/workflow', () => {
             postComment,
             getIntegrationById,
             refreshToken,
+            checkRateLimit,
+            recordPostPublished,
+            recordRateLimitHit,
             internalPlugs,
             globalPlugs,
             processInternalPlug,
@@ -111,6 +124,9 @@ const {
   sendWebhooks: mockSendWebhooks,
   isCommentable: mockIsCommentable,
   postSocial: mockPostSocial,
+  checkRateLimit: mockCheckRateLimit,
+  recordPostPublished: mockRecordPostPublished,
+  recordRateLimitHit: mockRecordRateLimitHit,
   internalPlugs: mockInternalPlugs,
   globalPlugs: mockGlobalPlugs,
   condition: mockCondition,
@@ -123,6 +139,13 @@ describe('postWorkflowV101', () => {
     mockCondition.mockResolvedValue(true);
     mockSleep.mockResolvedValue(undefined);
     mockIsCommentable.mockResolvedValue(false);
+    mockCheckRateLimit.mockResolvedValue({ canPostNow: true, waitMs: 0 });
+    mockRecordPostPublished.mockResolvedValue(undefined);
+    mockRecordRateLimitHit.mockResolvedValue({
+      cooldownUntilMs: Date.now() + 120000,
+      waitMs: 120000,
+      adaptiveFactor: 0.6,
+    });
     mockInternalPlugs.mockResolvedValue([]);
     mockGlobalPlugs.mockResolvedValue([]);
   });
@@ -212,6 +235,7 @@ describe('postWorkflowV101', () => {
     });
 
     expect(mockUpdatePost).toHaveBeenCalledWith('p1', 'ext-1', 'https://x.com/1');
+    expect(mockRecordPostPublished).toHaveBeenCalledTimes(1);
     expect(mockSendWebhooks).toHaveBeenCalledWith('ext-1', 'org1', 'int1');
     expect(mockInAppNotification).toHaveBeenCalledWith(
       'org1',
@@ -260,5 +284,103 @@ describe('postWorkflowV101', () => {
       false,
       'fail'
     );
+  });
+
+  it('pauses via Temporal sleep when checkRateLimit reports cooldown, then publishes', async () => {
+    mockGetPostsList.mockResolvedValue([
+      {
+        id: 'p1',
+        state: 'QUEUE',
+        organizationId: 'org1',
+        publishDate: new Date().toISOString(),
+        settings: '{}',
+        integration: {
+          id: 'int1',
+          organizationId: 'org1',
+          providerIdentifier: 'instagram',
+          name: 'Main IG',
+          refreshNeeded: false,
+          disabled: false,
+        },
+      },
+    ]);
+    mockCheckRateLimit
+      .mockResolvedValueOnce({
+        canPostNow: false,
+        waitMs: 120_000,
+        reason: 'Minimum 60s spacing between posts',
+      })
+      .mockResolvedValueOnce({ canPostNow: true, waitMs: 0 });
+    mockPostSocial.mockResolvedValue([
+      { id: 'p1', postId: 'ext-ig-1', releaseURL: 'https://instagram.com/p/1', status: 'posted' },
+    ]);
+
+    await postWorkflowV101({
+      taskQueue: 'instagram',
+      postId: 'p1',
+      organizationId: 'org1',
+      postNow: true,
+    });
+
+    expect(mockSleep).toHaveBeenCalledWith(120_000);
+    expect(mockInAppNotification).toHaveBeenCalledWith(
+      'org1',
+      expect.stringContaining('rate limits'),
+      expect.stringContaining('Minimum 60s spacing'),
+      true,
+      false,
+      'info'
+    );
+    expect(mockPostSocial).toHaveBeenCalledTimes(1);
+    expect(mockRecordPostPublished).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles rate_limit ApplicationFailure by recording hit, sleeping, and retrying', async () => {
+    mockGetPostsList.mockResolvedValue([
+      {
+        id: 'p1',
+        state: 'QUEUE',
+        organizationId: 'org1',
+        publishDate: new Date().toISOString(),
+        settings: '{}',
+        integration: {
+          id: 'int1',
+          organizationId: 'org1',
+          providerIdentifier: 'x',
+          name: 'Main X',
+          refreshNeeded: false,
+          disabled: false,
+        },
+      },
+    ]);
+    const appErr = new (ApplicationFailure as any)(
+      'rate_limit',
+      'Rate limit exceeded',
+      [{ retryAfterMs: 180_000 }],
+    );
+    const actErr = new (ActivityFailure as any)(appErr);
+    Object.setPrototypeOf(appErr, ApplicationFailure.prototype);
+    Object.setPrototypeOf(actErr, ActivityFailure.prototype);
+
+    mockPostSocial
+      .mockRejectedValueOnce(actErr)
+      .mockResolvedValueOnce([
+        { id: 'p1', postId: 'ext-x-2', releaseURL: 'https://x.com/2', status: 'posted' },
+      ]);
+
+    await postWorkflowV101({
+      taskQueue: 'x',
+      postId: 'p1',
+      organizationId: 'org1',
+      postNow: true,
+    });
+
+    expect(mockRecordRateLimitHit).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'int1' }),
+      180_000,
+    );
+    expect(mockSleep).toHaveBeenCalledWith(180_000);
+    expect(mockPostSocial).toHaveBeenCalledTimes(2);
+    expect(mockUpdatePost).toHaveBeenCalledWith('p1', 'ext-x-2', 'https://x.com/2');
   });
 });

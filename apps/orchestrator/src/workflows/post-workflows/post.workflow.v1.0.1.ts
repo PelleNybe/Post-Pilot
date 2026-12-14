@@ -66,6 +66,9 @@ export async function postWorkflowV101({
     postComment,
     getIntegrationById,
     refreshToken,
+    checkRateLimit,
+    recordPostPublished,
+    recordRateLimitHit,
     internalPlugs,
     globalPlugs,
     processInternalPlug,
@@ -138,9 +141,33 @@ export async function postWorkflowV101({
   for (let i = 0; i < postsList.length; i++) {
     const before = postsResults.length;
     let lastErr: unknown = null;
-    // this is a small trick to repeat an action in case of token refresh
+    let rateLimitNotified = false;
+    // this is a small trick to repeat an action in case of token refresh or rate limit
     for (const _ of iterate) {
       try {
+        const quota = await checkRateLimit?.(post.integration as Integration);
+        if (quota && !quota.canPostNow && quota.waitMs > 0) {
+          const cappedWaitMs = Math.min(quota.waitMs, 24 * 60 * 60 * 1000);
+          if (!rateLimitNotified) {
+            rateLimitNotified = true;
+            await inAppNotification(
+              post.organizationId,
+              `Post paused to respect ${capitalize(
+                post.integration.providerIdentifier,
+              )} rate limits`,
+              `Your post for ${post.integration.name} has been paused (${quota.reason || 'rate limit'}) and will resume in ~${Math.max(
+                1,
+                Math.ceil(cappedWaitMs / 60000),
+              )} minute(s) to protect your account.`,
+              true,
+              false,
+              'info',
+            );
+          }
+          await sleep(cappedWaitMs);
+          continue;
+        }
+
         // first post the main post
         if (i === 0) {
           postsResults.push(
@@ -166,6 +193,8 @@ export async function postWorkflowV101({
             )),
           );
         }
+
+        await recordPostPublished?.(post.integration as Integration);
 
         // mark post as successful
         await updatePost(
@@ -207,6 +236,49 @@ export async function postWorkflowV101({
           }
 
           post.integration.token = refresh.accessToken;
+          continue;
+        }
+
+        // pause and retry later when a social platform returns a rate-limit error
+        if (
+          err instanceof ActivityFailure &&
+          err.cause instanceof ApplicationFailure &&
+          err.cause.type === 'rate_limit'
+        ) {
+          const details = (err.cause as { details?: unknown[] }).details;
+          const firstDetail = Array.isArray(details)
+            ? (details[0] as { retryAfterMs?: unknown } | undefined)
+            : undefined;
+          const retryAfterMs =
+            typeof firstDetail?.retryAfterMs === 'number' &&
+            firstDetail.retryAfterMs > 0
+              ? firstDetail.retryAfterMs
+              : undefined;
+          const hit = await recordRateLimitHit?.(
+            post.integration as Integration,
+            retryAfterMs,
+          );
+          const waitMs = Math.min(
+            Math.max(hit?.waitMs ?? 0, retryAfterMs ?? 0, 60000),
+            24 * 60 * 60 * 1000,
+          );
+          if (!rateLimitNotified) {
+            rateLimitNotified = true;
+            await inAppNotification(
+              post.organizationId,
+              `${capitalize(
+                post.integration.providerIdentifier,
+              )} rate limit reached`,
+              `Publishing for ${post.integration.name} was paused due to platform rate limits and will automatically retry in ~${Math.max(
+                1,
+                Math.ceil(waitMs / 60000),
+              )} minute(s).`,
+              true,
+              false,
+              'info',
+            );
+          }
+          await sleep(waitMs);
           continue;
         }
 

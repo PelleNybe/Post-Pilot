@@ -2,6 +2,10 @@ import { validateUrlForSSRF } from "@postpilot/helpers/utils/ssrf-validator";
 import { timer } from "@postpilot/helpers/utils/timer";
 import type { Integration } from "@prisma/client";
 import { ApplicationFailure } from "@temporalio/activity";
+import {
+	parseRetryAfterMs,
+	socialRateLimitService,
+} from "./social-rate-limit.service";
 
 export class RefreshToken extends ApplicationFailure {
 	constructor(identifier: string, json: string, body: BodyInit, message = "") {
@@ -24,6 +28,16 @@ export class BadBody extends ApplicationFailure {
 				body,
 			},
 		]);
+	}
+}
+
+export class RateLimitExceeded extends ApplicationFailure {
+	constructor(
+		public readonly retryAfterMs: number,
+		message = "Rate limit exceeded",
+		details: unknown[] = [],
+	) {
+		super(message, "rate_limit", true, [{ retryAfterMs }, ...details]);
 	}
 }
 
@@ -142,13 +156,16 @@ export abstract class SocialAbstract {
 			throw new Error("Invalid URL provided");
 		}
 		const request = await fetch(url, options);
+		const activeContext = socialRateLimitService.getActiveContext();
+		if (activeContext && request?.headers) {
+			await socialRateLimitService.recordResponseHeaders(
+				activeContext.integrationId,
+				request.headers,
+			);
+		}
 
 		if (request.status >= 200 && request.status < 300) {
 			return request;
-		}
-
-		if (totalRetries > 2) {
-			throw new BadBody(identifier, "{}", options.body || "{}");
 		}
 
 		let json = "{}";
@@ -160,12 +177,61 @@ export abstract class SocialAbstract {
 
 		const handleError = this.handleErrors(json || "{}");
 
-		if (
+		const isRateLimit =
 			request.status === 429 ||
-			(request.status === 500 && !handleError) ||
 			json.includes("rate_limit_exceeded") ||
-			json.includes("Rate limit")
-		) {
+			json.includes("Rate limit");
+
+		if (isRateLimit) {
+			const parsedRetryAfterMs = parseRetryAfterMs(request?.headers);
+			const retryAfterMs =
+				parsedRetryAfterMs !== undefined && parsedRetryAfterMs > 0
+					? parsedRetryAfterMs
+					: undefined;
+			const hit = activeContext
+				? await socialRateLimitService.recordRateLimitHit(
+						activeContext.integrationId,
+						retryAfterMs,
+					)
+				: undefined;
+			const effectiveRetryAfterMs = Math.max(
+				retryAfterMs ?? 0,
+				hit?.waitMs ?? 0,
+				5000,
+			);
+
+			if (
+				(retryAfterMs !== undefined && retryAfterMs > 30000) ||
+				totalRetries >= 2
+			) {
+				throw new RateLimitExceeded(
+					effectiveRetryAfterMs,
+					`Rate limit exceeded${identifier ? ` (${identifier})` : ""}`,
+					[
+						{
+							identifier,
+							status: request.status,
+							retryAfterMs: effectiveRetryAfterMs,
+						},
+					],
+				);
+			}
+
+			await timer(Math.max(5000, retryAfterMs ?? 5000));
+			return this.fetch(
+				url,
+				options,
+				identifier,
+				totalRetries + 1,
+				ignoreConcurrency,
+			);
+		}
+
+		if (totalRetries > 2) {
+			throw new BadBody(identifier, "{}", options.body || "{}");
+		}
+
+		if (request.status === 500 && !handleError) {
 			await timer(5000);
 			return this.fetch(
 				url,
